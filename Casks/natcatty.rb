@@ -1,9 +1,9 @@
 cask "natcatty" do
   arch arm: "arm64", intel: "amd64"
 
-  version "0.1.0"
-  sha256 arm:   "fbe98452f5422a3794909ab7abb3a9d01e856a04a71cc597921c3741abab91ab",
-         intel: "42033dc65d489dcb945e9abc1b99c396fd698596e2011b0129e67f75b36ef178"
+  version "0.2.1"
+  sha256 arm:   "88066cf6f13798c969c670a1115e4b24daed0599d3943b5f67577f3b05c8d046",
+         intel: "033a328748cb94d77e23d70b96abebe916bbc035cae7a332a0cfaf49842fbc14"
 
   url "https://github.com/mslxl/Natcatty/releases/download/v#{version}/natcatty-#{version}-macos-#{arch}.dmg"
   name "Natcatty"
