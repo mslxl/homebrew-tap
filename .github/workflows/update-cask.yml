@@ -1,0 +1,70 @@
+name: update cask
+
+# Keeps Casks/natcatty.rb in step with the latest stable Natcatty release: the
+# version comes from the tag's mygo.json and the checksums from the release's
+# SHA256SUMS. The cask is validated before anything is pushed, and a run with no
+# change pushes nothing.
+
+on:
+  schedule:
+    - cron: "37 3 * * *"
+  workflow_dispatch:
+    inputs:
+      dry_run:
+        description: Update and validate, but do not push
+        required: false
+        type: boolean
+        default: false
+
+permissions:
+  contents: write
+
+concurrency:
+  group: update-cask
+  cancel-in-progress: false
+
+jobs:
+  update:
+    name: update natcatty cask
+    runs-on: macos-latest
+    timeout-minutes: 30
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+        with:
+          ref: main
+
+      - name: Update the cask
+        run: python3 scripts/update_cask.py
+
+      - name: Commit the update
+        id: commit
+        run: |
+          set -euo pipefail
+          if git diff --quiet -- Casks/natcatty.rb; then
+            echo "changed=false" >> "${GITHUB_OUTPUT}"
+            echo "the cask is already current"
+            exit 0
+          fi
+          version="$(sed -n 's/^  version "\(.*\)"$/\1/p' Casks/natcatty.rb)"
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add Casks/natcatty.rb
+          git commit -m "chore: bump natcatty to ${version}"
+          echo "changed=true" >> "${GITHUB_OUTPUT}"
+
+      - name: Validate the cask
+        if: steps.commit.outputs.changed == 'true'
+        env:
+          HOMEBREW_NO_AUTO_UPDATE: "1"
+        run: |
+          set -euo pipefail
+          brew tap mslxl/tap "${GITHUB_WORKSPACE}"
+          brew trust --cask mslxl/tap/natcatty
+          brew style mslxl/tap/natcatty
+          brew audit --cask mslxl/tap/natcatty
+          brew fetch --cask mslxl/tap/natcatty
+
+      - name: Push
+        if: steps.commit.outputs.changed == 'true' && inputs.dry_run != true
+        run: git push origin HEAD:main
